@@ -20,8 +20,9 @@ public class GetDashboardSummaryHandler : IRequestHandler<GetDashboardSummaryQue
     public async Task<DashboardSummaryDto?> Handle(GetDashboardSummaryQuery query, CancellationToken cancellationToken)
     {
         Guid? userId = _authContext.GetCurrentUserId();
+        DateOnly today = query.Today ?? DateOnly.FromDateTime(DateTime.UtcNow);
         return userId.HasValue
-            ? await _queryService.GetSummaryAsync(userId.Value, cancellationToken)
+            ? await _queryService.GetSummaryAsync(userId.Value, today, cancellationToken)
             : null;
     }
 }

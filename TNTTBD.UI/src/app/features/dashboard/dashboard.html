@@ -1,6 +1,19 @@
 <div class="dashboard">
   <h1>{{ 'dashboard.welcome' | t }}, {{ auth.currentUser()?.fullName?.givenName }}</h1>
 
+  @for (c of myCelebrationsToday(); track $index) {
+  <div class="celebration-banner" role="status">
+    <mat-icon>{{ c.celebrationType === CelebrationType.Birthday ? 'cake' : 'church' }}</mat-icon>
+    <span>
+      @if (c.celebrationType === CelebrationType.Birthday) {
+      {{ 'dashboard.happyBirthday' | t }}
+      } @else {
+      {{ 'dashboard.happyFeastDay' | t }} – {{ c.saintName }}
+      }
+    </span>
+  </div>
+  }
+
   @if (isAdminOrCatechist() && adminTotals(); as t) {
   <div class="card-grid">
     <mat-card>
@@ -115,23 +128,65 @@
   }
   }
 
-  <mat-card class="mt-16">
-    <mat-card-header>
-      <mat-icon mat-card-avatar>schedule</mat-icon>
-      <mat-card-title>{{ 'dashboard.nextSession' | t }}</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <mat-list>
-        @for (s of upcomingSessions(); track s.id) {
-        <mat-list-item>
-          <mat-icon matListItemIcon>event</mat-icon>
-          <span matListItemTitle>{{ s.title }}</span>
-          <span matListItemLine>{{ s.dateTime | dateLocale: 'datetime' }}</span>
-        </mat-list-item>
-        } @empty {
-        <p>{{ 'common.noData' | t }}</p>
-        }
-      </mat-list>
-    </mat-card-content>
-  </mat-card>
+  <div class="celebration-grid mt-16">
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar>cake</mat-icon>
+        <mat-card-title>{{ 'dashboard.birthdays' | t }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-list>
+          @for (c of birthdays(); track c.memberId + c.date) {
+          <mat-list-item [class.celebration-today]="c.isToday">
+            <mat-icon matListItemIcon>cake</mat-icon>
+            <a matListItemTitle [routerLink]="[celebrationLink(c)]" [queryParams]="{ id: c.memberId }" class="item-link">
+              {{ c.fullName | fullName }}
+            </a>
+            <span matListItemLine>
+              @if (c.isToday) {
+              <span class="today-badge">{{ 'dashboard.today' | t }}</span>
+              }
+              {{ c.date | dateLocale }}
+              @if (c.className) {
+              · {{ c.className }}
+              }
+            </span>
+          </mat-list-item>
+          } @empty {
+          <p>{{ 'common.noData' | t }}</p>
+          }
+        </mat-list>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar>church</mat-icon>
+        <mat-card-title>{{ 'dashboard.feastDays' | t }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-list>
+          @for (c of feastDays(); track c.memberId + (c.saintName ?? '') + c.date) {
+          <mat-list-item [class.celebration-today]="c.isToday">
+            <mat-icon matListItemIcon>church</mat-icon>
+            <a matListItemTitle [routerLink]="[celebrationLink(c)]" [queryParams]="{ id: c.memberId }" class="item-link">
+              {{ c.fullName | fullName }}
+            </a>
+            <span matListItemLine>
+              @if (c.isToday) {
+              <span class="today-badge">{{ 'dashboard.today' | t }}</span>
+              }
+              {{ c.date | dateLocale }} · {{ c.saintName }}
+              @if (c.className) {
+              · {{ c.className }}
+              }
+            </span>
+          </mat-list-item>
+          } @empty {
+          <p>{{ 'common.noData' | t }}</p>
+          }
+        </mat-list>
+      </mat-card-content>
+    </mat-card>
+  </div>
 </div>

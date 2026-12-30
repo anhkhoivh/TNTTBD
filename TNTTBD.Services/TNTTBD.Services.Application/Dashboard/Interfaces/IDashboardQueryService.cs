@@ -4,5 +4,5 @@ namespace TNTTBD.Services.Application.Dashboard.Interfaces;
 
 public interface IDashboardQueryService
 {
-    Task<DashboardSummaryDto> GetSummaryAsync(Guid userId, CancellationToken cancellationToken);
+    Task<DashboardSummaryDto> GetSummaryAsync(Guid userId, DateOnly today, CancellationToken cancellationToken);
 }

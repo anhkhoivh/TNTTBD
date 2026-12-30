@@ -1,3 +1,4 @@
 namespace TNTTBD.Services.Application.Dashboard.Queries;
 
-public record GetDashboardSummaryQuery;
+/// <param name="Today">Caller's local date; defaults to the server's UTC date.</param>
+public record GetDashboardSummaryQuery(DateOnly? Today = null);
