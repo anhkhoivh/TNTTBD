@@ -37,7 +37,7 @@ public class DashboardQueryService : IDashboardQueryService
 
         if (latestYear == null)
         {
-            result.Celebrations = await GetCelebrationsAsync(caller, [], today, cancellationToken);
+            result.Celebrations = await GetCelebrationsAsync(caller, today, cancellationToken);
             return result;
         }
 
@@ -95,8 +95,7 @@ public class DashboardQueryService : IDashboardQueryService
             };
         }
 
-        bool isStaff = user.Role == UserRole.Catechist || user.Role == UserRole.Admin;
-        result.Celebrations = await GetCelebrationsAsync(caller, isStaff ? myClassIds : [], today, cancellationToken);
+        result.Celebrations = await GetCelebrationsAsync(caller, today, cancellationToken);
 
         return result;
     }
@@ -112,12 +111,11 @@ public class DashboardQueryService : IDashboardQueryService
         string? ClassName);
 
     /// <summary>
-    /// Catechists/admins: all catechists + youth actively enrolled in their (latest-year) classes.
+    /// Catechists/admins: all catechists + youth actively enrolled in classes they are actively assigned to.
     /// Youth: self only. Contacts: linked youths, excluding godparent links.
     /// </summary>
     private async Task<List<DashboardCelebrationDto>> GetCelebrationsAsync(
         CelebrationCaller caller,
-        List<Guid> staffClassIds,
         DateOnly today,
         CancellationToken cancellationToken)
     {
@@ -144,11 +142,16 @@ public class DashboardQueryService : IDashboardQueryService
                 c.PatronSaints.Select(p => new PatronSaint(p.SaintName, p.Day, p.Month)).ToList(),
                 null)));
 
-            if (staffClassIds.Count > 0)
+            if (caller.CatechistId.HasValue)
             {
+                // Assignment status is the source of truth (admin-maintained); no catechism year filter.
+                var assignedClassIds = _context.CatechismClassCatechists
+                    .Where(cc => cc.CatechistId == caller.CatechistId.Value && cc.Status == EnrollmentStatus.Active)
+                    .Select(cc => cc.CatechismClassId);
+
                 var enrollments = await _context.CatechismClassEucharisticYouths
                     .AsNoTracking()
-                    .Where(cy => staffClassIds.Contains(cy.CatechismClassId) && cy.Status == EnrollmentStatus.Active)
+                    .Where(cy => assignedClassIds.Contains(cy.CatechismClassId) && cy.Status == EnrollmentStatus.Active)
                     .Select(cy => new { cy.EucharisticYouthId, cy.CatechismClass.ClassName })
                     .ToListAsync(cancellationToken);
 
