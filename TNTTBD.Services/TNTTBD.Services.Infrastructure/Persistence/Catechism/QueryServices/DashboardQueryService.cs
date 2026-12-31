@@ -120,11 +120,17 @@ public class DashboardQueryService : IDashboardQueryService
         CancellationToken cancellationToken)
     {
         var members = new List<CelebrationMember>();
+        var months = Enumerable.Range(0, 7)
+            .Select(i => today.AddDays(i).Month)
+            .Distinct()
+            .ToArray();
 
         if (caller.Role == UserRole.Catechist || caller.Role == UserRole.Admin)
         {
             var catechists = await _context.Catechists
                 .AsNoTracking()
+                .Where(c => (c.DateOfBirth.HasValue && months.Contains(c.DateOfBirth.Value.Month))
+                    || c.PatronSaints.Any(patronSaint => months.Contains(patronSaint.Month)))
                 .Select(c => new
                 {
                     c.Id,
@@ -159,12 +165,12 @@ public class DashboardQueryService : IDashboardQueryService
                     .GroupBy(e => e.EucharisticYouthId)
                     .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(e => e.ClassName).Distinct()));
 
-                members.AddRange(await LoadYouthsAsync(classNameByYouth.Keys.ToList(), classNameByYouth, cancellationToken));
+                members.AddRange(await LoadYouthsAsync(classNameByYouth.Keys.ToList(), classNameByYouth, months, cancellationToken));
             }
         }
         else if (caller.Role == UserRole.EucharisticYouth && caller.EucharisticYouthId.HasValue)
         {
-            members.AddRange(await LoadYouthsAsync([caller.EucharisticYouthId.Value], null, cancellationToken));
+            members.AddRange(await LoadYouthsAsync([caller.EucharisticYouthId.Value], null, months, cancellationToken));
         }
         else if (caller.Role == UserRole.EucharisticYouthContact && caller.ContactId.HasValue)
         {
@@ -176,7 +182,7 @@ public class DashboardQueryService : IDashboardQueryService
                 .Distinct()
                 .ToListAsync(cancellationToken);
 
-            members.AddRange(await LoadYouthsAsync(youthIds, null, cancellationToken));
+            members.AddRange(await LoadYouthsAsync(youthIds, null, months, cancellationToken));
         }
 
         var celebrations = new List<DashboardCelebrationDto>();
@@ -216,6 +222,7 @@ public class DashboardQueryService : IDashboardQueryService
     private async Task<List<CelebrationMember>> LoadYouthsAsync(
         List<Guid> youthIds,
         Dictionary<Guid, string>? classNameByYouth,
+        int[] months,
         CancellationToken cancellationToken)
     {
         if (youthIds.Count == 0) return [];
@@ -223,6 +230,8 @@ public class DashboardQueryService : IDashboardQueryService
         var youths = await _context.EucharisticYouths
             .AsNoTracking()
             .Where(y => youthIds.Contains(y.Id))
+            .Where(y => (y.DateOfBirth.HasValue && months.Contains(y.DateOfBirth.Value.Month))
+                || y.PatronSaints.Any(p => months.Contains(p.Month)))
             .Select(y => new
             {
                 y.Id,
