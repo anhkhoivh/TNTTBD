@@ -1,15 +1,8 @@
-import { IsoDateTime } from './common.model';
+import { FullName, IsoDate } from './common.model';
+import { CelebrationMemberType, CelebrationType } from '../enums';
 
 export interface DashboardClass {
   id: string;
-  className: string;
-}
-
-export interface DashboardSession {
-  id: string;
-  title: string;
-  dateTime: IsoDateTime;
-  catechismClassId: string;
   className: string;
 }
 
@@ -20,11 +13,23 @@ export interface DashboardTotals {
   years: number;
 }
 
+export interface DashboardCelebration {
+  memberId: string;
+  memberType: CelebrationMemberType;
+  fullName: FullName;
+  celebrationType: CelebrationType;
+  saintName?: string | null;
+  date: IsoDate;
+  isToday: boolean;
+  isSelf: boolean;
+  className?: string | null;
+}
+
 export interface DashboardSummary {
   currentYearTitle: string;
   currentYearTheme?: string | null;
   myClasses: DashboardClass[];
-  upcomingSessions: DashboardSession[];
+  celebrations: DashboardCelebration[];
   totals?: DashboardTotals | null;
 }
 

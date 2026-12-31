@@ -13,10 +13,11 @@ public class DashboardController : Controller
 {
     [HttpGet("summary")]
     public async Task<IActionResult> GetSummary(
+        [FromQuery] DateOnly? today,
         [FromServices] IRequestHandler<GetDashboardSummaryQuery, DashboardSummaryDto?> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new GetDashboardSummaryQuery(), cancellationToken);
+        var result = await handler.Handle(new GetDashboardSummaryQuery(today), cancellationToken);
         if (result == null)
         {
             return Unauthorized();

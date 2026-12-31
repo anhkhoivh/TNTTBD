@@ -12,8 +12,9 @@ import { DateLocalePipe } from '../../shared/pipes/date-locale.pipe';
 import { FullNamePipe } from '../../shared/pipes/full-name.pipe';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiService } from '../../core/services/api.service';
-import { ContactDetail, DashboardSummary } from '../../shared/models';
-import { UserRole } from '../../shared/enums';
+import { ContactDetail, DashboardCelebration, DashboardSummary } from '../../shared/models';
+import { CelebrationMemberType, CelebrationType, UserRole } from '../../shared/enums';
+import { toIsoDate } from '../../core/form-utils/date-form.util';
 
 @Component({
   selector: 'app-dashboard',
@@ -39,17 +40,34 @@ export class Dashboard {
   private api = inject(ApiService);
 
   protected readonly UserRole = UserRole;
+  protected readonly CelebrationType = CelebrationType;
   protected role = computed(() => this.auth.currentUser()?.userRole);
   protected isAdminOrCatechist = computed(() => this.auth.isAdminOrCatechist());
 
   protected data = toSignal(
-    this.api.get<DashboardSummary>('/dashboard/summary').pipe(catchError(() => of(null))),
+    this.api
+      .get<DashboardSummary>('/dashboard/summary', { today: toIsoDate(new Date()) })
+      .pipe(catchError(() => of(null))),
     { initialValue: null },
   );
 
-  protected currentYearLabel = computed(() => this.data()?.currentYearTitle ?? '—');
+  protected celebrations = computed(() => this.data()?.celebrations ?? []);
 
-  protected upcomingSessions = computed(() => this.data()?.upcomingSessions ?? []);
+  protected birthdays = computed(() =>
+    this.celebrations().filter((c) => c.celebrationType === CelebrationType.Birthday),
+  );
+
+  protected feastDays = computed(() =>
+    this.celebrations().filter((c) => c.celebrationType === CelebrationType.PatronSaint),
+  );
+
+  protected myCelebrationsToday = computed(() => this.celebrations().filter((c) => c.isSelf && c.isToday));
+
+  protected celebrationLink(c: DashboardCelebration): string {
+    return c.memberType === CelebrationMemberType.Catechist ? '/app/catechists/detail' : '/app/youth/detail';
+  }
+
+  protected currentYearLabel = computed(() => this.data()?.currentYearTitle ?? '—');
 
   protected myClasses = computed(() => this.data()?.myClasses ?? []);
 
